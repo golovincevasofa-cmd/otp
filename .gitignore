@@ -20,3 +20,6 @@
 
 # Test results
 TestResults/
+
+# Logs
+Logs/

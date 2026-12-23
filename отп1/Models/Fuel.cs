@@ -1,11 +1,22 @@
 ﻿
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace отп1.Models
 {
     public class Fuel
     {
+        [Key]
         public int Id { get; private set; }
+
+        [Required]
+        [MaxLength(100)]
         public string Name { get; private set; }
+
+        [MaxLength(500)]
         public string? Description { get; private set; }
+
+        protected Fuel() { }
 
         private Fuel(int id, string name, string? description)
         {

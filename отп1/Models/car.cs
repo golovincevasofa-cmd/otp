@@ -1,18 +1,35 @@
 ﻿
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using отп1.Enums;
 
 namespace отп1.Models
 {
     public class Car
     {
+        [Key]
         public int Id { get; private set; }
-        public string LicensePlate { get; private set; }
-        public string Brand { get; private set; }
-        public string Model { get; private set; }
-        public decimal Capacity { get; private set; }
 
+        [Required]
+        [MaxLength(15)]
+        public string LicensePlate { get; private set; }
+
+        [Required]
+        [MaxLength(100)]
+        public string Brand { get; private set; }
+
+        [Required]
+        [MaxLength(100)]
+        public string Model { get; private set; }
+
+        [Column(TypeName = "numeric(10,2)")]
+        public decimal Capacity { get; private set; }
+        
+        -
         public VehicleStatus Status { get; private set; }
         public VehicleFeatures Features { get; private set; }
+        
+        protected Car() { }
 
         private Car(
             int id,

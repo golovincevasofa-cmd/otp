@@ -1,54 +1,83 @@
 ﻿
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using отп1.Models;
 
 namespace отп1.Data;
 
 public class TransportationRepository : ITransportationRepository
 {
-    private readonly List<Transportation> _transportations = new();
-    private readonly ICarRepository _carRepository;
-    private readonly IDriverRepository _driverRepository;
-    private readonly IFuelRepository _fuelRepository;
+    private readonly DataContext _context;
+    private readonly ILogger<TransportationRepository> _logger;
 
     public TransportationRepository(
-        ICarRepository carRepository,
-        IDriverRepository driverRepository,
-        IFuelRepository fuelRepository)
+        DataContext context,
+        ILogger<TransportationRepository> logger)
     {
-        _carRepository = carRepository;
-        _driverRepository = driverRepository;
-        _fuelRepository = fuelRepository;
+        _context = context;
+        _logger = logger;
     }
 
     public void Add(Transportation transportation)
     {
-        var car = _carRepository.GetById(transportation.CarId);
-        var driver = _driverRepository.GetById(transportation.DriverId);
-        var fuel = _fuelRepository.GetById(transportation.FuelId);
+        try
+        {
+            _logger.LogInformation(
+                "Добавление перевозки. Автомобиль: {CarId}, Водитель: {DriverId}, Топливо: {FuelId}",
+                transportation.CarId,
+                transportation.DriverId,
+                transportation.FuelId);
 
-        if (car == null)
-            throw new InvalidOperationException("Автомобиль не найден.");
+            var car = _context.Cars.Find(transportation.CarId);
+            var driver = _context.Drivers.Find(transportation.DriverId);
+            var fuel = _context.Fuels.Find(transportation.FuelId);
 
-        if (driver == null)
-            throw new InvalidOperationException("Водитель не найден.");
+            if (car == null)
+                throw new InvalidOperationException("Автомобиль не найден.");
 
-        if (fuel == null)
-            throw new InvalidOperationException("Топливо не найдено.");
+            if (driver == null)
+                throw new InvalidOperationException("Водитель не найден.");
 
-        if (driver.CarId != car.Id)
-            throw new InvalidOperationException(
-                "Водитель не закреплён за выбранным автомобилем.");
+            if (fuel == null)
+                throw new InvalidOperationException("Топливо не найдено.");
 
-        _transportations.Add(transportation);
+            if (driver.CarId != car.Id)
+                throw new InvalidOperationException(
+                    "Водитель не закреплён за выбранным автомобилем.");
+
+            _context.Transportations.Add(transportation);
+            _context.SaveChanges();
+
+            _logger.LogInformation(
+                "Перевозка успешно добавлена. ID: {Id}",
+                transportation.Id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при добавлении перевозки");
+            throw;
+        }
     }
 
     public List<Transportation> GetAll()
     {
-        return new List<Transportation>(_transportations);
+        _logger.LogInformation("Получение списка перевозок");
+
+        return _context.Transportations
+            .Include(t => t.Car)
+            .Include(t => t.Driver)
+            .Include(t => t.Fuel)
+            .ToList();
     }
 
     public Transportation? GetById(int id)
     {
-        return _transportations.FirstOrDefault(t => t.Id == id);
+        _logger.LogInformation("Поиск перевозки. ID: {Id}", id);
+
+        return _context.Transportations
+            .Include(t => t.Car)
+            .Include(t => t.Driver)
+            .Include(t => t.Fuel)
+            .FirstOrDefault(t => t.Id == id);
     }
 }

@@ -1,40 +1,91 @@
 ﻿
-using отп1.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using отп1.Models;
 
 namespace отп1.Data;
 
 public class CarRepository : ICarRepository
 {
-    private readonly List<Car> _cars = new();
+    private readonly DataContext _context;
+    private readonly ILogger<CarRepository> _logger;
+
+    public CarRepository(
+        DataContext context,
+        ILogger<CarRepository> logger)
+    {
+        _context = context;
+        _logger = logger;
+    }
 
     public void Add(Car car)
     {
-        _cars.Add(car);
+        try
+        {
+            _logger.LogInformation("Добавление автомобиля: {Brand} {Model}", car.Brand, car.Model);
+
+            _context.Cars.Add(car);
+            _context.SaveChanges();
+
+            _logger.LogInformation("Автомобиль успешно добавлен. ID: {Id}", car.Id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при добавлении автомобиля");
+            throw;
+        }
     }
 
     public List<Car> GetAll()
     {
-        return new List<Car>(_cars);
+        _logger.LogInformation("Получение списка автомобилей");
+        return _context.Cars.ToList();
     }
 
     public Car? GetById(int id)
     {
-        return _cars.FirstOrDefault(c => c.Id == id);
+        _logger.LogInformation("Поиск автомобиля. ID: {Id}", id);
+        return _context.Cars.FirstOrDefault(c => c.Id == id);
     }
 
     public void Update(Car car)
     {
-        int index = _cars.FindIndex(c => c.Id == car.Id);
+        try
+        {
+            _logger.LogInformation("Изменение автомобиля. ID: {Id}", car.Id);
 
-        if (index < 0)
-            throw new InvalidOperationException("Автомобиль не найден");
+            _context.Cars.Update(car);
+            _context.SaveChanges();
 
-        _cars[index] = car;
+            _logger.LogInformation("Автомобиль успешно изменён. ID: {Id}", car.Id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при изменении автомобиля. ID: {Id}", car.Id);
+            throw;
+        }
     }
 
     public void Delete(int id)
     {
-        _cars.RemoveAll(c => c.Id == id);
+        try
+        {
+            _logger.LogInformation("Удаление автомобиля. ID: {Id}", id);
+
+            var car = GetById(id);
+
+            if (car == null)
+                throw new InvalidOperationException("Автомобиль не найден.");
+
+            _context.Cars.Remove(car);
+            _context.SaveChanges();
+
+            _logger.LogInformation("Автомобиль успешно удалён. ID: {Id}", id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при удалении автомобиля. ID: {Id}", id);
+            throw;
+        }
     }
 }

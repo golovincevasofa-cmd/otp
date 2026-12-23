@@ -1,5 +1,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Serilog;
 using отп1.Data;
 
 namespace отп1;
@@ -11,24 +13,48 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        using ServiceProvider serviceProvider = IoCContainer.Build();
+        IConfiguration configuration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: false)
+            .Build();
 
-        var carRepository =
-            serviceProvider.GetRequiredService<ICarRepository>();
+        Log.Logger = new LoggerConfiguration()
+            .ReadFrom.Configuration(configuration)
+            .CreateLogger();
 
-        var driverRepository =
-            serviceProvider.GetRequiredService<IDriverRepository>();
+        try
+        {
+            Log.Information("Приложение запущено.");
 
-        var fuelRepository =
-            serviceProvider.GetRequiredService<IFuelRepository>();
+            using ServiceProvider serviceProvider = IoCContainer.Build();
 
-        var transportationRepository =
-            serviceProvider.GetRequiredService<ITransportationRepository>();
+            var carRepository =
+                serviceProvider.GetRequiredService<ICarRepository>();
 
-        Application.Run(new Form1(
-            carRepository,
-            driverRepository,
-            fuelRepository,
-            transportationRepository));
+            var driverRepository =
+                serviceProvider.GetRequiredService<IDriverRepository>();
+
+            var fuelRepository =
+                serviceProvider.GetRequiredService<IFuelRepository>();
+
+            var transportationRepository =
+                serviceProvider.GetRequiredService<ITransportationRepository>();
+
+            Application.Run(new Form1(
+                carRepository,
+                driverRepository,
+                fuelRepository,
+                transportationRepository));
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "Ошибка при запуске приложения.");
+            throw;
+        }
+        finally
+        {
+            Log.Information("Приложение завершено.");
+            Log.CloseAndFlush();
+        }
     }
 }

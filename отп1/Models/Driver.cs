@@ -1,12 +1,28 @@
 ﻿
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace отп1.Models
 {
     public class Driver
     {
+        [Key]
         public int Id { get; private set; }
+
+        [Required]
+        [MaxLength(150)]
         public string FullName { get; private set; }
+
+        [Required]
+        [MaxLength(20)]
         public string LicenseNumber { get; private set; }
+
+        [ForeignKey(nameof(CarId))]
         public int CarId { get; private set; }
+
+        public Car Car { get; private set; } = null!;
+
+        protected Driver() { }
 
         private Driver(int id, string fullName,
             string licenseNumber, int carId)
@@ -54,4 +70,3 @@ namespace отп1.Models
         }
     }
 }
-
